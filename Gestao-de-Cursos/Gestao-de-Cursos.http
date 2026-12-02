@@ -1,0 +1,12 @@
+@Gestao_de_Cursos_HostAddress = http://localhost:5107
+
+GET {{Gestao_de_Cursos_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+### Get all courses
+GET {{Gestao_de_Cursos_HostAddress}}/api/courses
+Accept: application/json
+
+###
