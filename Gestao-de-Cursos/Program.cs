@@ -1,4 +1,19 @@
+using Gestao_de_Cursos.Data;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
+
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+Console.WriteLine($"Connection string encontrada: {connectionString != null}");
+Console.WriteLine($"Usuário sa configurado: {connectionString?.Contains("User Id=sa")}");
+
+
+//Configuração do banco de dados
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
 
 
 builder.Services.AddControllers();

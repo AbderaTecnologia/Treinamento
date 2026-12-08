@@ -1,44 +1,55 @@
 using Gestao_de_Cursos.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Gestao_de_Cursos.Data;
+using Gestao_de_Cursos.DTOs;
 
 namespace Gestao_de_Cursos.Controllers;
+
 
 [ApiController]
 [Route("api/courses")]
 public class CoursesController : ControllerBase
 {
-    private static readonly IReadOnlyList<Course> Courses =
-    [
-        new Course
-        {
-            Id = 1,
-            Name = "ASP.NET Core",
-            Description = "Desenvolvimento de APIs web com ASP.NET Core."
-        },
-        new Course
-        {
-            Id = 2,
-            Name = "C# Básico",
-            Description = "Fundamentos da linguagem C#."
-        },
-        new Course
-        {
-            Id = 3,
-            Name = "Banco de Dados",
-            Description = "Conceitos fundamentais de bancos de dados relacionais."
-        },
-        new Course
-        {
-           Id = 4,
-           Name = "Node.js",
-           Description = "Desenvolvimento de aplicações web com Node.js."
-        }
-    ];
+    private readonly ApplicationDbContext _dbContext;
+    public CoursesController(ApplicationDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
 
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<Course>), StatusCodes.Status200OK)]
-    public ActionResult<IReadOnlyList<Course>> GetCourses()
+    public async Task<ActionResult<IReadOnlyList<Course>>> GetCourses()
     {
-        return Ok(Courses);
+        var courses = await _dbContext.Courses
+        .AsNoTracking()
+        .ToListAsync();
+        return Ok(courses);
     }
+    
+    [HttpGet("{id}")]
+    public async Task<ActionResult<Course>> GetCourse(int id)
+    {
+        var course = await _dbContext.Courses.FindAsync(id);
+
+        if (course is null)
+        return NotFound();
+
+        return Ok(course);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public async Task<ActionResult<Course>> CreateCourse([FromBody] CreateCourseRequest request)
+    {
+        var course = new Course
+        {
+            Name = request.Name,
+            Description = request.Description
+        };
+
+       _dbContext.Courses.Add(course);
+       await _dbContext.SaveChangesAsync();
+       return CreatedAtAction(nameof(GetCourse),new { id = course.Id }, course);
+    }    
 }
