@@ -1,0 +1,41 @@
+name: Build e testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compilar e executar testes
+        shell: bash
+        run: |
+          mapfile -d '' projects < <(find . -type f \( -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \) ! -path '*/bin/*' ! -path '*/obj/*' -print0 | sort -z)
+          if [ "${#projects[@]}" -eq 0 ]; then
+            echo "::notice::Nenhum projeto .NET encontrado nesta branch."
+            exit 0
+          fi
+
+          for project in "${projects[@]}"; do
+            dotnet build "$project" --configuration Release
+          done
+
+          test_projects=0
+          for project in "${projects[@]}"; do
+            is_test_project=$(dotnet msbuild "$project" -nologo -getProperty:IsTestProject)
+            if [ "$is_test_project" = "true" ]; then
+              dotnet test "$project" --configuration Release --no-build --no-restore
+              test_projects=$((test_projects + 1))
+            fi
+          done
+          if [ "$test_projects" -eq 0 ]; then
+            echo "::notice::Nenhum projeto de testes encontrado nesta branch."
+          fi
